@@ -31,6 +31,10 @@
       { x: 180, y: 420, w: 160, h: 18 },
       { x: 420, y: 340, w: 160, h: 18 }
     ],
+    bells: [
+      { x: 240, y: 382, note: "C", ringTimer: 0 },
+      { x: 480, y: 302, note: "E", ringTimer: 0 }
+    ],
     player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1 }
   };
 
@@ -56,8 +60,46 @@
     onClick(x, y);
   });
 
-  function onKeyDown(e) {}
-  function onClick(x, y) {}
+  function strikeBell(bell) {
+    bell.ringTimer = 0.7;
+    if (window.AudioEngine) {
+      AudioEngine.unlock();
+      AudioEngine.playBell(bell.note);
+    }
+    onBellStruck(bell);
+  }
+
+  function onBellStruck(bell) {}
+
+  function onKeyDown(e) {
+    if (window.AudioEngine) AudioEngine.unlock();
+    if (e.code === "KeyE" && state.screen === "PLAYING") {
+      const px = state.player.x + state.player.w / 2;
+      const py = state.player.y + state.player.h / 2;
+      let best = null;
+      let bestDist = 56;
+      for (const b of state.bells) {
+        const d = Math.hypot(b.x - px, b.y - py);
+        if (d < bestDist) {
+          bestDist = d;
+          best = b;
+        }
+      }
+      if (best) strikeBell(best);
+    }
+  }
+
+  function onClick(x, y) {
+    if (window.AudioEngine) AudioEngine.unlock();
+    if (state.screen === "PLAYING") {
+      for (const b of state.bells) {
+        if (Math.hypot(b.x - x, b.y - y) <= 26) {
+          strikeBell(b);
+          break;
+        }
+      }
+    }
+  }
 
   function overlaps(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -112,6 +154,9 @@
 
   function update(dt) {
     state.time += dt;
+    for (const b of state.bells) {
+      if (b.ringTimer > 0) b.ringTimer = Math.max(0, b.ringTimer - dt);
+    }
     updatePlayer(dt, state.platforms);
   }
 
@@ -137,10 +182,49 @@
     ctx.fillRect(eyeX, p.y + 3, 4, 3);
   }
 
+  function drawBells() {
+    const px = state.player.x + state.player.w / 2;
+    const py = state.player.y + state.player.h / 2;
+    for (const b of state.bells) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      if (b.ringTimer > 0) {
+        ctx.shadowColor = PAL.bell;
+        ctx.shadowBlur = 14 * (b.ringTimer / 0.7);
+        ctx.rotate(Math.sin(b.ringTimer * 38) * 0.14 * b.ringTimer);
+      }
+      ctx.fillStyle = PAL.bell;
+      ctx.beginPath();
+      ctx.arc(0, -4, 11, Math.PI, 0);
+      ctx.lineTo(14, 10);
+      ctx.lineTo(-14, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 12, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = PAL.bg;
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(b.note, 0, 2);
+
+      if (Math.hypot(b.x - px, b.y - py) < 56) {
+        ctx.fillStyle = PAL.hud;
+        ctx.font = "10px monospace";
+        ctx.fillText("[E]", 0, -21);
+      }
+      ctx.restore();
+    }
+  }
+
   function render() {
     ctx.fillStyle = PAL.bg;
     ctx.fillRect(0, 0, W, H);
     drawPlatforms();
+    drawBells();
     drawPlayer();
   }
 
