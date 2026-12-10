@@ -284,5 +284,104 @@ window.LEVELS = [
     ],
     wind: { interval: 4.5, force: 135 },
     hintText: "4-note chords and rapid cycles! Watch the arcs between bells."
+  },
+  {
+    playerStart: { x: 40, y: 458 },
+    platforms: [
+      { x: 0, y: 490, w: 310, h: 50 },
+      { x: 390, y: 490, w: 250, h: 50 },
+      { x: 720, y: 490, w: 240, h: 50 },
+      { x: 90, y: 415, w: 170, h: 18 },
+      { x: 260, y: 340, w: 100, h: 18 },
+      { x: 440, y: 415, w: 180, h: 18 },
+      { x: 535, y: 340, w: 120, h: 18 },
+      { x: 365, y: 0, w: 22, h: 410 },
+      { x: 690, y: 0, w: 22, h: 410 }
+    ],
+    bells: [
+      { x: 130, y: 378, note: "C" },
+      { x: 220, y: 378, note: "E" },
+      { x: 310, y: 303, note: "G" },
+      { x: 485, y: 378, note: "D" },
+      { x: 575, y: 378, note: "A" },
+      { x: 595, y: 303, note: "B" }
+    ],
+    gates: [
+      { x: 365, y: 410, w: 22, h: 80, chord: ["C", "E", "G"] },
+      { x: 690, y: 410, w: 22, h: 80, chord: ["D", "A", "B"] }
+    ],
+    tokens: [
+      { x: 175, y: 405 },
+      { x: 285, y: 330 },
+      { x: 530, y: 405 },
+      { x: 560, y: 330 },
+      { x: 790, y: 480 }
+    ],
+    tokensRequired: 5,
+    exit: { x: 890, y: 444 },
+    surges: [
+      { type: "cycle", path: [{ x: 320, y: 494 }, { x: 380, y: 494 }], onTime: 1.0, offTime: 1.0, phase: 0 },
+      { type: "move", path: [{ x: 440, y: 472 }, { x: 620, y: 472 }], speed: 135, span: 22 },
+      { type: "cycle", path: [{ x: 650, y: 494 }, { x: 710, y: 494 }], onTime: 1.0, offTime: 1.0, phase: 0.5 }
+    ],
+    wind: { interval: 3.8, force: 145 },
+    timeLimit: 45,
+    hintText: "Clock is ticking! Every single token is required."
+  },
+  {
+    playerStart: { x: 30, y: 458 },
+    platforms: [
+      { x: 0, y: 490, w: 350, h: 50 },
+      { x: 420, y: 490, w: 240, h: 50 },
+      { x: 720, y: 490, w: 240, h: 50 },
+      { x: 60, y: 415, w: 200, h: 18 },
+      { x: 115, y: 340, w: 110, h: 18 },
+      { x: 355, y: 415, w: 200, h: 18 },
+      { x: 410, y: 340, w: 110, h: 18 },
+      { x: 645, y: 415, w: 175, h: 18 },
+      { x: 690, y: 340, w: 110, h: 18 },
+      { x: 300, y: 0, w: 22, h: 410 },
+      { x: 590, y: 0, w: 22, h: 410 },
+      { x: 840, y: 0, w: 22, h: 410 }
+    ],
+    bells: [
+      { x: 90, y: 378, note: "C" },
+      { x: 155, y: 378, note: "E" },
+      { x: 225, y: 378, note: "G" },
+      { x: 170, y: 303, note: "A" },
+      { x: 385, y: 378, note: "D" },
+      { x: 455, y: 378, note: "F" },
+      { x: 525, y: 378, note: "A" },
+      { x: 465, y: 303, note: "C" },
+      { x: 675, y: 378, note: "E" },
+      { x: 735, y: 378, note: "G" },
+      { x: 795, y: 378, note: "B" },
+      { x: 745, y: 303, note: "D" }
+    ],
+    gates: [
+      { x: 300, y: 410, w: 22, h: 80, chord: ["C", "E", "G", "A"] },
+      { x: 590, y: 410, w: 22, h: 80, chord: ["D", "F", "A", "C"] },
+      { x: 840, y: 410, w: 22, h: 80, chord: ["E", "G", "B", "D"] }
+    ],
+    tokens: [
+      { x: 125, y: 405 },
+      { x: 170, y: 330 },
+      { x: 420, y: 405 },
+      { x: 465, y: 330 },
+      { x: 765, y: 405 },
+      { x: 870, y: 480 }
+    ],
+    tokensRequired: 5,
+    exit: { x: 905, y: 444 },
+    surges: [
+      { type: "move", path: [{ x: 80, y: 472 }, { x: 270, y: 472 }], speed: 140, span: 22 },
+      { type: "cycle", path: [{ x: 360, y: 494 }, { x: 410, y: 494 }], onTime: 0.9, offTime: 0.9, phase: 0 },
+      { type: "move", path: [{ x: 465, y: 315 }, { x: 465, y: 472 }], speed: 110, span: 22 },
+      { type: "cycle", path: [{ x: 665, y: 494 }, { x: 715, y: 494 }], onTime: 0.85, offTime: 0.95, phase: 0.4 },
+      { type: "move", path: [{ x: 650, y: 472 }, { x: 815, y: 472 }], speed: 150, span: 22 }
+    ],
+    wind: { interval: 3.2, force: 165 },
+    timeLimit: 60,
+    hintText: "Final Substation: 3 gates, 4-note chords, heavy gales!"
   }
 ];
