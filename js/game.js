@@ -31,6 +31,8 @@
     loseReason: "",
     timeLimit: 0,
     timer: 0,
+    hintText: "",
+    hintTimer: 0,
     playerStart: { x: 80, y: 468 },
     platforms: [
       { x: 0, y: 500, w: 960, h: 40 },
@@ -130,6 +132,48 @@
     }
   }
 
+  function loadLevel(idx) {
+    const levels = window.LEVELS || [];
+    if (!levels.length) return;
+    const i = Math.max(0, Math.min(idx, levels.length - 1));
+    const lvl = levels[i];
+    state.levelIndex = i;
+    state.time = 0;
+    state.playerStart = { x: lvl.playerStart.x, y: lvl.playerStart.y };
+    state.platforms = lvl.platforms.map((p) => ({ ...p }));
+    state.bells = lvl.bells.map((b) => ({ x: b.x, y: b.y, note: b.note, ringTimer: 0 }));
+    state.gates = lvl.gates.map((g) => ({
+      x: g.x,
+      y: g.y,
+      w: g.w || 22,
+      h: g.h || 80,
+      chord: g.chord.slice(),
+      open: false,
+      flashTimer: 0
+    }));
+    state.tokens = lvl.tokens.map((t) => ({
+      x: t.x,
+      y: t.y,
+      ox: t.x,
+      oy: t.y,
+      vx: 0,
+      vy: 0,
+      collected: false,
+      lost: false
+    }));
+    state.tokensRequired = lvl.tokensRequired;
+    state.exit = { w: 34, h: 46, ...lvl.exit };
+    state.surges = (lvl.surges || []).map((s) => ({
+      ...s,
+      path: s.path.map((pt) => ({ ...pt }))
+    }));
+    state.wind = lvl.wind ? { ...lvl.wind } : null;
+    state.timeLimit = lvl.timeLimit || 0;
+    state.hintText = lvl.hintText || "";
+    state.hintTimer = state.hintText ? 4.0 : 0;
+    restartLevel();
+  }
+
   function loseLevel(reason) {
     state.loseReason = reason || "Conduit failure";
     state.screen = "LOSE";
@@ -174,6 +218,7 @@
       t.lost = false;
     }
     for (const b of state.bells) b.ringTimer = 0;
+    state.hintTimer = state.hintText ? 4.0 : 0;
     state.screen = "PLAYING";
   }
 
@@ -425,6 +470,7 @@
         return;
       }
     }
+    if (state.hintTimer > 0) state.hintTimer = Math.max(0, state.hintTimer - dt);
     for (const b of state.bells) {
       if (b.ringTimer > 0) b.ringTimer = Math.max(0, b.ringTimer - dt);
     }
@@ -692,5 +738,6 @@
     render();
     requestAnimationFrame(loop);
   }
+  if (window.LEVELS && window.LEVELS.length > 0) loadLevel(0);
   requestAnimationFrame(loop);
 })();
