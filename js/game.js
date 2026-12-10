@@ -23,8 +23,9 @@
   const JUMP_VEL = -480;
 
   const keys = {};
+  const uiButtons = [];
   const state = {
-    screen: "PLAYING",
+    screen: "TITLE",
     time: 0,
     levelIndex: 0,
     lives: 3,
@@ -224,7 +225,22 @@
 
   function onKeyDown(e) {
     if (window.AudioEngine) AudioEngine.unlock();
-    if (e.code === "KeyR" && state.screen !== "TITLE" && state.screen !== "LEVEL_SELECT") {
+    if (e.code === "KeyP" || e.code === "Escape") {
+      if (state.screen === "PLAYING") state.screen = "PAUSED";
+      else if (state.screen === "PAUSED") state.screen = "PLAYING";
+      else if (state.screen === "LEVEL_SELECT") state.screen = "TITLE";
+      return;
+    }
+    if (e.code === "Enter") {
+      if (state.screen === "TITLE") { loadLevel(0); return; }
+      if (state.screen === "WIN") {
+        if (state.levelIndex + 1 < (window.LEVELS || []).length) loadLevel(state.levelIndex + 1);
+        else state.screen = "TITLE";
+        return;
+      }
+      if (state.screen === "LOSE") { restartLevel(); return; }
+    }
+    if (e.code === "KeyR" && (state.screen === "PLAYING" || state.screen === "PAUSED" || state.screen === "WIN" || state.screen === "LOSE")) {
       restartLevel();
       return;
     }
@@ -246,12 +262,19 @@
 
   function onClick(x, y) {
     if (window.AudioEngine) AudioEngine.unlock();
-    if (state.screen === "PLAYING") {
-      for (const b of state.bells) {
-        if (Math.hypot(b.x - x, b.y - y) <= 26) {
-          strikeBell(b);
-          break;
+    if (state.screen !== "PLAYING") {
+      for (const btn of uiButtons) {
+        if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
+          btn.action();
+          return;
         }
+      }
+      return;
+    }
+    for (const b of state.bells) {
+      if (Math.hypot(b.x - x, b.y - y) <= 26) {
+        strikeBell(b);
+        break;
       }
     }
   }
@@ -772,9 +795,68 @@
     ctx.restore();
   }
 
+  function drawButton(x, y, w, h, label, action, accent) {
+    uiButtons.push({ x, y, w, h, action });
+    ctx.fillStyle = PAL.plat;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = accent || PAL.bell;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = PAL.hud;
+    ctx.font = "bold 16px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2);
+  }
+
+  function drawTitle() {
+    ctx.fillStyle = PAL.bell;
+    ctx.font = "bold 36px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("G1250: CONDUIT CARILLON", W / 2, 165);
+    ctx.fillStyle = PAL.gate;
+    ctx.font = "15px monospace";
+    ctx.fillText("ACOUSTIC SUBSTATION PUZZLE-PLATFORMER", W / 2, 205);
+
+    drawButton(W / 2 - 110, 260, 220, 44, "PLAY", () => loadLevel(0));
+    drawButton(W / 2 - 110, 320, 220, 44, "LEVEL SELECT", () => { state.screen = "LEVEL_SELECT"; }, PAL.gate);
+
+    ctx.fillStyle = PAL.wind;
+    ctx.font = "13px monospace";
+    ctx.fillText("A/D: Move   W/Space: Jump   E or Click: Strike Bell   R: Restart   P/Esc: Pause", W / 2, 430);
+  }
+
+  function drawOverlay(title, sub, buttons) {
+    ctx.fillStyle = "rgba(30, 26, 22, 0.82)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = PAL.plat;
+    ctx.fillRect(W / 2 - 200, 140, 400, 260);
+    ctx.strokeStyle = PAL.platEdge;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W / 2 - 200, 140, 400, 260);
+
+    ctx.fillStyle = PAL.hud;
+    ctx.font = "bold 26px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(title, W / 2, 190);
+    if (sub) {
+      ctx.fillStyle = PAL.wind;
+      ctx.font = "14px monospace";
+      ctx.fillText(sub, W / 2, 224);
+    }
+    buttons.forEach((b, i) => {
+      drawButton(W / 2 - 100, 255 + i * 48, 200, 38, b.label, b.action, b.accent);
+    });
+  }
+
   function render() {
+    uiButtons.length = 0;
     ctx.fillStyle = PAL.bg;
     ctx.fillRect(0, 0, W, H);
+    if (state.screen === "TITLE") {
+      drawTitle();
+      return;
+    }
     drawPlatforms();
     drawExit();
     drawGates();
@@ -784,6 +866,25 @@
     drawPlayer();
     drawWind();
     drawHUD();
+    if (state.screen === "PAUSED") {
+      drawOverlay("PAUSED", `SECTOR ${state.levelIndex + 1}`, [
+        { label: "RESUME", action: () => { state.screen = "PLAYING"; }, accent: PAL.gate },
+        { label: "RETRY", action: restartLevel },
+        { label: "TITLE", action: () => { state.screen = "TITLE"; }, accent: PAL.platEdge }
+      ]);
+    } else if (state.screen === "WIN") {
+      const hasNext = state.levelIndex + 1 < (window.LEVELS || []).length;
+      const btns = [];
+      if (hasNext) btns.push({ label: "NEXT SECTOR", action: () => loadLevel(state.levelIndex + 1), accent: PAL.gate });
+      btns.push({ label: "RETRY", action: restartLevel });
+      btns.push({ label: "LEVELS", action: () => { state.screen = "LEVEL_SELECT"; }, accent: PAL.platEdge });
+      drawOverlay(hasNext ? "SECTOR CLEARED" : "SUBSTATION RESTORED", `TOKENS ${state.tokensCollected}/${state.tokensRequired}`, btns);
+    } else if (state.screen === "LOSE") {
+      drawOverlay("CONDUIT FAILURE", state.loseReason, [
+        { label: "RETRY (R)", action: restartLevel, accent: PAL.arc },
+        { label: "LEVELS", action: () => { state.screen = "LEVEL_SELECT"; }, accent: PAL.platEdge }
+      ]);
+    }
   }
 
   let last = performance.now();
@@ -794,6 +895,9 @@
     render();
     requestAnimationFrame(loop);
   }
-  if (window.LEVELS && window.LEVELS.length > 0) loadLevel(0);
+  if (window.LEVELS && window.LEVELS.length > 0) {
+    loadLevel(0);
+    state.screen = "TITLE";
+  }
   requestAnimationFrame(loop);
 })();
