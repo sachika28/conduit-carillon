@@ -325,13 +325,6 @@
           return;
         }
       }
-      return;
-    }
-    for (const b of state.bells) {
-      if (Math.hypot(b.x - x, b.y - y) <= 26) {
-        strikeBell(b);
-        break;
-      }
     }
   }
 
@@ -907,7 +900,7 @@
 
     ctx.fillStyle = PAL.wind;
     ctx.font = "13px monospace";
-    ctx.fillText("A/D: Move   W/Space: Jump   E or Click: Strike Bell   R: Restart   P/Esc: Pause", W / 2, 430);
+    ctx.fillText("A/D: Move   W/Space: Jump   E: Strike Bell   R: Restart   P/Esc: Pause", W / 2, 430);
   }
 
   function drawLevelSelect() {
