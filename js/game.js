@@ -78,6 +78,7 @@
     windDir: 1,
     surges: [],
     particles: [],
+    orderedGates: false,
     player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1, invuln: 0 }
   };
 
@@ -151,6 +152,28 @@
   }
 
   function onBellStruck() {
+    if (state.orderedGates) {
+      const nextIdx = state.gates.findIndex((g) => !g.open);
+      if (nextIdx < 0) return;
+      const nextGate = state.gates[nextIdx];
+      if (isChordRinging(nextGate.chord)) {
+        nextGate.open = true;
+        spawnParticles(nextGate.x + nextGate.w / 2, nextGate.y + nextGate.h * 0.3, PAL.gate, 8, 95);
+        spawnParticles(nextGate.x + nextGate.w / 2, nextGate.y + nextGate.h * 0.7, PAL.bell, 6, 85);
+        if (window.AudioEngine) AudioEngine.playGateOpen();
+        return;
+      }
+      const wrongOrder = state.gates.some((g, i) => i > nextIdx && !g.open && isChordRinging(g.chord));
+      if (wrongOrder) {
+        for (const g of state.gates) {
+          g.open = false;
+          g.flashTimer = 0.5;
+        }
+        for (const b of state.bells) b.ringTimer = 0;
+        if (window.AudioEngine) AudioEngine.playGateFail();
+      }
+      return;
+    }
     let opened = false;
     for (const g of state.gates) {
       if (!g.open && isChordRinging(g.chord)) {
@@ -206,6 +229,7 @@
     }));
     state.wind = lvl.wind ? { ...lvl.wind } : null;
     state.timeLimit = lvl.timeLimit || 0;
+    state.orderedGates = !!lvl.orderedGates;
     state.hintText = lvl.hintText || "";
     state.hintTimer = state.hintText ? 4.0 : 0;
     restartLevel();
@@ -646,14 +670,14 @@
   }
 
   function drawGates() {
-    for (const g of state.gates) {
+    state.gates.forEach((g, idx) => {
       const col = g.flashTimer > 0 ? PAL.arc : PAL.gate;
       if (g.open) {
         ctx.strokeStyle = PAL.gate;
         ctx.lineWidth = 1.5;
         ctx.strokeRect(g.x + 2, g.y + 2, g.w - 4, 8);
         ctx.strokeRect(g.x + 2, g.y + g.h - 10, g.w - 4, 8);
-        continue;
+        return;
       }
       ctx.fillStyle = col;
       ctx.fillRect(g.x + 4, g.y, g.w - 8, g.h);
@@ -663,8 +687,9 @@
       ctx.fillStyle = PAL.hud;
       ctx.font = "bold 12px monospace";
       ctx.textAlign = "center";
-      ctx.fillText(g.chord.join("+"), g.x + g.w / 2, g.y - 8);
-    }
+      const label = state.orderedGates ? `#${idx + 1} ${g.chord.join("+")}` : g.chord.join("+");
+      ctx.fillText(label, g.x + g.w / 2, g.y - 8);
+    });
   }
 
   function drawTokens() {
