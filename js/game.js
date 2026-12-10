@@ -18,10 +18,20 @@
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
 
+  const GRAVITY = 1150;
+  const MOVE_SPEED = 240;
+  const JUMP_VEL = -480;
+
   const keys = {};
   const state = {
     screen: "PLAYING",
-    time: 0
+    time: 0,
+    platforms: [
+      { x: 0, y: 500, w: 960, h: 40 },
+      { x: 180, y: 420, w: 160, h: 18 },
+      { x: 420, y: 340, w: 160, h: 18 }
+    ],
+    player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1 }
   };
 
   function resize() {
@@ -49,13 +59,89 @@
   function onKeyDown(e) {}
   function onClick(x, y) {}
 
+  function overlaps(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function updatePlayer(dt, solidList) {
+    const p = state.player;
+    const left = keys.KeyA || keys.ArrowLeft;
+    const right = keys.KeyD || keys.ArrowRight;
+    let move = 0;
+    if (left) move -= 1;
+    if (right) move += 1;
+    if (move !== 0) p.facing = move;
+
+    p.vx = move * MOVE_SPEED;
+    if ((keys.KeyW || keys.Space || keys.ArrowUp) && p.onGround) {
+      p.vy = JUMP_VEL;
+      p.onGround = false;
+    }
+
+    p.vy = Math.min(p.vy + GRAVITY * dt, 900);
+
+    p.x += p.vx * dt;
+    if (p.x < 0) p.x = 0;
+    if (p.x + p.w > W) p.x = W - p.w;
+    for (const s of solidList) {
+      if (overlaps(p, s)) {
+        if (p.vx > 0) p.x = s.x - p.w;
+        else if (p.vx < 0) p.x = s.x + s.w;
+      }
+    }
+
+    p.y += p.vy * dt;
+    p.onGround = false;
+    for (const s of solidList) {
+      if (overlaps(p, s)) {
+        if (p.vy > 0) {
+          p.y = s.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+        } else if (p.vy < 0) {
+          p.y = s.y + s.h;
+          p.vy = 0;
+        }
+      }
+    }
+    if (p.y > H + 60) {
+      p.y = H + 60;
+      p.vy = 0;
+    }
+  }
+
   function update(dt) {
     state.time += dt;
+    updatePlayer(dt, state.platforms);
+  }
+
+  function drawPlatforms() {
+    for (const p of state.platforms) {
+      ctx.fillStyle = PAL.plat;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeStyle = PAL.platEdge;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+    }
+  }
+
+  function drawPlayer() {
+    const p = state.player;
+    ctx.fillStyle = PAL.player;
+    ctx.fillRect(p.x + 3, p.y + 8, p.w - 6, p.h - 12);
+    ctx.fillRect(p.x + 5, p.y, p.w - 10, 10);
+    ctx.fillRect(p.x + 5, p.y + p.h - 4, 5, 4);
+    ctx.fillRect(p.x + p.w - 10, p.y + p.h - 4, 5, 4);
+    ctx.fillStyle = PAL.bg;
+    const eyeX = p.facing > 0 ? p.x + 13 : p.x + 7;
+    ctx.fillRect(eyeX, p.y + 3, 4, 3);
   }
 
   function render() {
     ctx.fillStyle = PAL.bg;
     ctx.fillRect(0, 0, W, H);
+    drawPlatforms();
+    drawPlayer();
   }
 
   let last = performance.now();
