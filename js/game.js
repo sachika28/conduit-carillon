@@ -49,9 +49,10 @@
     windTimer: 0,
     windActive: 0,
     windDir: 1,
+    surges: [],
     chordNotes: [],
     chordTimer: 0,
-    player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1 }
+    player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1, invuln: 0 }
   };
 
   function resize() {
@@ -209,6 +210,47 @@
     return state.gates.every((g) => g.open) && state.tokensCollected >= state.tokensRequired;
   }
 
+  function segRectHit(x1, y1, x2, y2, r) {
+    const rx = r.x + 2, ry = r.y + 2, rw = r.w - 4, rh = r.h - 4;
+    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+    const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+    if (maxX < rx || minX > rx + rw || maxY < ry || minY > ry + rh) return false;
+    const steps = Math.max(4, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 8));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      if (px >= rx && px <= rx + rw && py >= ry && py <= ry + rh) return true;
+    }
+    return false;
+  }
+
+  function getSurgeSegment(s) {
+    if (!s.path || s.path.length < 2) return null;
+    if (s.type === "cycle") {
+      const period = (s.onTime || 1.5) + (s.offTime || 1.5);
+      const t = (state.time + (s.phase || 0)) % period;
+      if (t >= (s.onTime || 1.5)) return { a: s.path[0], b: s.path[1], active: false };
+    }
+    return { a: s.path[0], b: s.path[1], active: true };
+  }
+
+  function onPlayerHit() {}
+
+  function updateSurges(dt) {
+    if (state.player.invuln > 0) state.player.invuln = Math.max(0, state.player.invuln - dt);
+    if (state.player.invuln > 0) return;
+    for (const s of state.surges) {
+      const seg = getSurgeSegment(s);
+      if (seg && seg.active && segRectHit(seg.a.x, seg.a.y, seg.b.x, seg.b.y, state.player)) {
+        state.player.invuln = 1.1;
+        if (window.AudioEngine) AudioEngine.playHurt();
+        onPlayerHit();
+        break;
+      }
+    }
+  }
+
   function updateWind(dt) {
     const w = state.wind;
     if (!w || !w.interval) return;
@@ -282,6 +324,7 @@
     updateWind(dt);
     updatePlayer(dt, solids);
     updateTokens(dt, solids);
+    updateSurges(dt);
   }
 
   function drawPlatforms() {
@@ -434,12 +477,63 @@
     }
   }
 
+  function drawSurges() {
+    for (const s of state.surges) {
+      const seg = getSurgeSegment(s);
+      if (!seg) continue;
+      const { a, b, active } = seg;
+      ctx.fillStyle = PAL.bell;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 4, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      if (!active) {
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = PAL.platEdge;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const pts = [a];
+      const segs = Math.max(4, Math.floor(len / 16));
+      for (let i = 1; i < segs; i++) {
+        const f = i / segs;
+        const jit = Math.sin(state.time * 48 + i * 7.3) * 5;
+        pts.push({ x: a.x + dx * f + nx * jit, y: a.y + dy * f + ny * jit });
+      }
+      pts.push(b);
+
+      ctx.save();
+      ctx.shadowColor = PAL.arc;
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = PAL.arc;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = PAL.arcCore;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function render() {
     ctx.fillStyle = PAL.bg;
     ctx.fillRect(0, 0, W, H);
     drawPlatforms();
     drawExit();
     drawGates();
+    drawSurges();
     drawTokens();
     drawBells();
     drawPlayer();
