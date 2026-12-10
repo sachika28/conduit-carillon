@@ -97,111 +97,122 @@ window.LEVELS = [
     hintText: "Dodge the patrolling floor surge and brace for regular gusts."
   },
   {
-    playerStart: { x: 45, y: 458 },
-    platforms: [
-      { x: 0, y: 490, w: 260, h: 50 },
-      { x: 340, y: 490, w: 260, h: 50 },
-      { x: 680, y: 490, w: 280, h: 50 },
-      { x: 100, y: 410, w: 140, h: 18 },
-      { x: 250, y: 335, w: 130, h: 18 },
-      { x: 410, y: 410, w: 140, h: 18 },
-      { x: 560, y: 335, w: 120, h: 18 },
-      { x: 750, y: 0, w: 22, h: 410 }
-    ],
-    bells: [
-      { x: 200, y: 373, note: "C" },
-      { x: 310, y: 298, note: "E" },
-      { x: 445, y: 373, note: "G" }
-    ],
-    gates: [
-      { x: 750, y: 410, w: 22, h: 80, chord: ["C", "E", "G"] }
-    ],
-    tokens: [
-      { x: 145, y: 400 },
-      { x: 350, y: 325 },
-      { x: 510, y: 400 },
-      { x: 620, y: 325 },
-      { x: 815, y: 480 }
-    ],
-    tokensRequired: 4,
-    exit: { x: 885, y: 444 },
-    surges: [
-      { type: "cycle", path: [{ x: 375, y: 412 }, { x: 375, y: 488 }], onTime: 1.4, offTime: 1.6, phase: 0 },
-      { type: "cycle", path: [{ x: 605, y: 494 }, { x: 675, y: 494 }], onTime: 1.5, offTime: 1.5, phase: 0.7 }
-    ],
-    wind: { interval: 5.0, force: 110 },
-    hintText: "Grab tokens on open ledges before wind sweeps them away!"
-  },
-  {
-    playerStart: { x: 40, y: 458 },
-    platforms: [
-      { x: 0, y: 490, w: 480, h: 50 },
-      { x: 560, y: 490, w: 400, h: 50 },
-      { x: 90, y: 415, w: 160, h: 18 },
-      { x: 245, y: 340, w: 135, h: 18 },
-      { x: 490, y: 415, w: 230, h: 18 },
-      { x: 440, y: 0, w: 22, h: 410 },
-      { x: 780, y: 0, w: 22, h: 410 }
-    ],
-    bells: [
-      { x: 130, y: 378, note: "C" },
-      { x: 210, y: 378, note: "D" },
-      { x: 310, y: 303, note: "G" },
-      { x: 540, y: 378, note: "E" },
-      { x: 605, y: 378, note: "G" },
-      { x: 675, y: 378, note: "A" }
-    ],
-    gates: [
-      { x: 440, y: 410, w: 22, h: 80, chord: ["C", "D", "G"] },
-      { x: 780, y: 410, w: 22, h: 80, chord: ["E", "G", "A"] }
-    ],
-    tokens: [
-      { x: 170, y: 405 },
-      { x: 310, y: 330 },
-      { x: 565, y: 405 },
-      { x: 695, y: 405 },
-      { x: 835, y: 480 }
-    ],
-    tokensRequired: 4,
-    exit: { x: 890, y: 444 },
-    surges: [
-      { type: "move", path: [{ x: 120, y: 472 }, { x: 390, y: 472 }], speed: 105, span: 24 },
-      { type: "move", path: [{ x: 605, y: 325 }, { x: 605, y: 465 }], speed: 85, span: 22 }
-    ],
-    wind: { interval: 4.5, force: 140 },
-    hintText: "Stronger gusts ahead. Time your moves past patrolling surges."
-  },
-  {
     playerStart: { x: 40, y: 458 },
     platforms: [
       { x: 0, y: 490, w: 960, h: 50 },
-      { x: 140, y: 415, w: 120, h: 18 },
-      { x: 320, y: 350, w: 130, h: 18 },
-      { x: 510, y: 415, w: 130, h: 18 },
+      { x: 160, y: 418, w: 130, h: 18 },
+      { x: 60, y: 345, w: 130, h: 18 },
+      { x: 300, y: 345, w: 130, h: 18 },
+      { x: 510, y: 415, w: 150, h: 18 },
       { x: 740, y: 0, w: 22, h: 410 }
     ],
     bells: [
-      { x: 200, y: 378, note: "C" },
-      { x: 385, y: 313, note: "E" },
-      { x: 575, y: 378, note: "G" }
+      { x: 120, y: 308, note: "C", ringTime: 5.5 },
+      { x: 365, y: 308, note: "E", ringTime: 5.5 },
+      { x: 585, y: 378, note: "G", ringTime: 5.5 }
     ],
     gates: [
       { x: 740, y: 410, w: 22, h: 80, chord: ["C", "E", "G"] }
     ],
     tokens: [
-      { x: 200, y: 405 },
-      { x: 385, y: 340 },
-      { x: 575, y: 405 },
-      { x: 810, y: 480 }
+      { x: 150, y: 335 },
+      { x: 395, y: 335 },
+      { x: 545, y: 405 },
+      { x: 815, y: 480 }
     ],
-    tokensRequired: 4,
+    tokensRequired: 3,
     exit: { x: 885, y: 444 },
     surges: [
-      { type: "move", path: [{ x: 240, y: 472 }, { x: 680, y: 472 }], speed: 140, span: 24 },
-      { type: "cycle", path: [{ x: 480, y: 240 }, { x: 480, y: 340 }], onTime: 1.2, offTime: 1.4, phase: 0 }
+      { type: "move", path: [{ x: 220, y: 472 }, { x: 690, y: 472 }], speed: 130, span: 24 },
+      { type: "cycle", path: [{ x: 470, y: 250 }, { x: 470, y: 355 }], onTime: 1.1, offTime: 1.3, phase: 0 }
     ],
-    wind: { interval: 5.0, force: 120 },
-    hintText: "Bells are spread apart - sprint across the ledges within 2s!"
+    wind: { interval: 5.0, force: 115 },
+    hintText: "Chain quick jumps from C -> E -> G before the 5.5s rings fade."
+  },
+  {
+    playerStart: { x: 35, y: 458 },
+    platforms: [
+      { x: 0, y: 490, w: 480, h: 50 },
+      { x: 540, y: 490, w: 420, h: 50 },
+      { x: 80, y: 415, w: 140, h: 18 },
+      { x: 240, y: 340, w: 140, h: 18 },
+      { x: 500, y: 415, w: 230, h: 18 },
+      { x: 450, y: 0, w: 22, h: 410 },
+      { x: 790, y: 0, w: 22, h: 410 }
+    ],
+    bells: [
+      { x: 120, y: 378, note: "C", ringTime: 5.5 },
+      { x: 310, y: 303, note: "D", ringTime: 5.5 },
+      { x: 405, y: 453, note: "G", ringTime: 5.5 },
+      { x: 540, y: 378, note: "E", ringTime: 5.5 },
+      { x: 615, y: 378, note: "G", ringTime: 5.5 },
+      { x: 695, y: 378, note: "A", ringTime: 5.5 }
+    ],
+    gates: [
+      { x: 450, y: 410, w: 22, h: 80, chord: ["C", "D", "G"] },
+      { x: 790, y: 410, w: 22, h: 80, chord: ["E", "G", "A"] }
+    ],
+    tokens: [
+      { x: 180, y: 405 },
+      { x: 265, y: 330 },
+      { x: 615, y: 405 },
+      { x: 850, y: 480 }
+    ],
+    tokensRequired: 3,
+    exit: { x: 900, y: 444 },
+    surges: [
+      { type: "cycle", path: [{ x: 120, y: 345 }, { x: 120, y: 410 }], onTime: 1.2, offTime: 1.6, phase: 0 },
+      { type: "cycle", path: [{ x: 310, y: 270 }, { x: 310, y: 335 }], onTime: 1.2, offTime: 1.6, phase: 0.8 },
+      { type: "cycle", path: [{ x: 540, y: 345 }, { x: 540, y: 410 }], onTime: 1.1, offTime: 1.5, phase: 0.3 },
+      { type: "cycle", path: [{ x: 695, y: 345 }, { x: 695, y: 410 }], onTime: 1.1, offTime: 1.5, phase: 1.0 }
+    ],
+    wind: { interval: 4.8, force: 120 },
+    hintText: "Surges guard the bells - wait for the off-cycle before striking."
+  },
+  {
+    playerStart: { x: 35, y: 458 },
+    platforms: [
+      { x: 0, y: 490, w: 360, h: 50 },
+      { x: 430, y: 490, w: 240, h: 50 },
+      { x: 730, y: 490, w: 230, h: 50 },
+      { x: 60, y: 415, w: 180, h: 18 },
+      { x: 345, y: 415, w: 175, h: 18 },
+      { x: 610, y: 415, w: 160, h: 18 },
+      { x: 630, y: 340, w: 110, h: 18 },
+      { x: 290, y: 0, w: 22, h: 410 },
+      { x: 560, y: 0, w: 22, h: 410 },
+      { x: 810, y: 0, w: 22, h: 410 }
+    ],
+    bells: [
+      { x: 100, y: 378, note: "C", ringTime: 5.5 },
+      { x: 200, y: 378, note: "E", ringTime: 5.5 },
+      { x: 385, y: 378, note: "G", ringTime: 5.5 },
+      { x: 475, y: 378, note: "A", ringTime: 5.5 },
+      { x: 645, y: 378, note: "D", ringTime: 5.5 },
+      { x: 735, y: 378, note: "F", ringTime: 5.5 },
+      { x: 685, y: 303, note: "B", ringTime: 5.5 }
+    ],
+    gates: [
+      { x: 290, y: 410, w: 22, h: 80, chord: ["C", "E"] },
+      { x: 560, y: 410, w: 22, h: 80, chord: ["G", "A"] },
+      { x: 810, y: 410, w: 22, h: 80, chord: ["D", "F", "B"] }
+    ],
+    tokens: [
+      { x: 150, y: 405 },
+      { x: 430, y: 405 },
+      { x: 685, y: 330 },
+      { x: 690, y: 405 },
+      { x: 855, y: 480 }
+    ],
+    tokensRequired: 5,
+    exit: { x: 900, y: 444 },
+    surges: [
+      { type: "move", path: [{ x: 100, y: 472 }, { x: 260, y: 472 }], speed: 115, span: 22 },
+      { type: "cycle", path: [{ x: 435, y: 335 }, { x: 435, y: 412 }], onTime: 1.1, offTime: 1.4, phase: 0 },
+      { type: "move", path: [{ x: 605, y: 472 }, { x: 780, y: 472 }], speed: 125, span: 22 }
+    ],
+    wind: { interval: 4.0, force: 155 },
+    hintText: "Three gates, strong wind - collect all 5 tokens before gusts steal them."
   },
   {
     playerStart: { x: 35, y: 458 },
