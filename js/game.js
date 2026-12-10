@@ -78,8 +78,6 @@
     windDir: 1,
     surges: [],
     particles: [],
-    chordNotes: [],
-    chordTimer: 0,
     player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1, invuln: 0 }
   };
 
@@ -142,44 +140,27 @@
     onBellStruck(bell);
   }
 
-  function chordFits(seq, chord) {
-    const counts = {};
-    for (const n of chord) counts[n] = (counts[n] || 0) + 1;
-    for (const n of seq) {
-      if (!counts[n]) return false;
-      counts[n] -= 1;
+  function isChordRinging(chord) {
+    const avail = state.bells.filter((b) => b.ringTimer > 0).map((b) => b.note);
+    for (const n of chord) {
+      const idx = avail.indexOf(n);
+      if (idx < 0) return false;
+      avail.splice(idx, 1);
     }
     return true;
   }
 
-  function onBellStruck(bell) {
-    const closed = state.gates.filter((g) => !g.open);
-    if (!closed.length) return;
-    const nextSeq = state.chordNotes.concat(bell.note);
-    const matching = closed.filter((g) => chordFits(nextSeq, g.chord));
-    if (matching.length > 0) {
-      if (state.chordNotes.length === 0) state.chordTimer = 2.0;
-      state.chordNotes = nextSeq;
-      let opened = false;
-      for (const g of matching) {
-        if (nextSeq.length === g.chord.length) {
-          g.open = true;
-          opened = true;
-          spawnParticles(g.x + g.w / 2, g.y + g.h * 0.3, PAL.gate, 8, 95);
-          spawnParticles(g.x + g.w / 2, g.y + g.h * 0.7, PAL.bell, 6, 85);
-        }
+  function onBellStruck() {
+    let opened = false;
+    for (const g of state.gates) {
+      if (!g.open && isChordRinging(g.chord)) {
+        g.open = true;
+        opened = true;
+        spawnParticles(g.x + g.w / 2, g.y + g.h * 0.3, PAL.gate, 8, 95);
+        spawnParticles(g.x + g.w / 2, g.y + g.h * 0.7, PAL.bell, 6, 85);
       }
-      if (opened) {
-        state.chordNotes = [];
-        state.chordTimer = 0;
-        if (window.AudioEngine) AudioEngine.playGateOpen();
-      }
-    } else {
-      state.chordNotes = [];
-      state.chordTimer = 0;
-      for (const g of closed) g.flashTimer = 0.45;
-      if (window.AudioEngine) AudioEngine.playGateFail();
     }
+    if (opened && window.AudioEngine) AudioEngine.playGateOpen();
   }
 
   function loadLevel(idx) {
@@ -250,8 +231,6 @@
     state.lives = 3;
     state.loseReason = "";
     state.tokensCollected = 0;
-    state.chordNotes = [];
-    state.chordTimer = 0;
     state.windTimer = 0;
     state.windActive = 0;
     state.windDir = state.wind && state.wind.dir ? state.wind.dir : 1;
@@ -556,13 +535,6 @@
     for (const g of state.gates) {
       if (g.flashTimer > 0) g.flashTimer = Math.max(0, g.flashTimer - dt);
     }
-    if (state.chordTimer > 0) {
-      state.chordTimer -= dt;
-      if (state.chordTimer <= 0) {
-        state.chordTimer = 0;
-        state.chordNotes = [];
-      }
-    }
     const solids = state.platforms.concat(state.gates.filter((g) => !g.open));
     updateWind(dt);
     updatePlayer(dt, solids);
@@ -856,11 +828,6 @@
 
     ctx.fillStyle = PAL.hud;
     ctx.fillText(`TOKENS: ${state.tokensCollected}/${state.tokensRequired}`, 240, 19);
-
-    if (state.chordNotes.length > 0) {
-      ctx.fillStyle = PAL.bell;
-      ctx.fillText(`CHORD: ${state.chordNotes.join("+")} (${state.chordTimer.toFixed(1)}s)`, 380, 19);
-    }
 
     ctx.textAlign = "right";
     if (state.timeLimit > 0) {
