@@ -196,5 +196,93 @@ window.LEVELS = [
     ],
     wind: { interval: 5.0, force: 120 },
     hintText: "Bells are spread apart - sprint across the ledges within 2s!"
+  },
+  {
+    playerStart: { x: 35, y: 458 },
+    platforms: [
+      { x: 0, y: 490, w: 360, h: 50 },
+      { x: 430, y: 490, w: 240, h: 50 },
+      { x: 730, y: 490, w: 230, h: 50 },
+      { x: 70, y: 415, w: 170, h: 18 },
+      { x: 345, y: 415, w: 175, h: 18 },
+      { x: 610, y: 415, w: 160, h: 18 },
+      { x: 630, y: 340, w: 110, h: 18 },
+      { x: 290, y: 0, w: 22, h: 410 },
+      { x: 560, y: 0, w: 22, h: 410 },
+      { x: 810, y: 0, w: 22, h: 410 }
+    ],
+    bells: [
+      { x: 110, y: 378, note: "C" },
+      { x: 200, y: 378, note: "E" },
+      { x: 390, y: 378, note: "G" },
+      { x: 475, y: 378, note: "A" },
+      { x: 650, y: 378, note: "D" },
+      { x: 730, y: 378, note: "F" },
+      { x: 685, y: 303, note: "B" }
+    ],
+    gates: [
+      { x: 290, y: 410, w: 22, h: 80, chord: ["C", "E"] },
+      { x: 560, y: 410, w: 22, h: 80, chord: ["G", "A"] },
+      { x: 810, y: 410, w: 22, h: 80, chord: ["D", "F", "B"] }
+    ],
+    tokens: [
+      { x: 155, y: 405 },
+      { x: 432, y: 405 },
+      { x: 685, y: 330 },
+      { x: 690, y: 405 },
+      { x: 855, y: 480 }
+    ],
+    tokensRequired: 4,
+    exit: { x: 900, y: 444 },
+    surges: [
+      { type: "move", path: [{ x: 100, y: 472 }, { x: 260, y: 472 }], speed: 115, span: 22 },
+      { type: "move", path: [{ x: 435, y: 310 }, { x: 435, y: 470 }], speed: 95, span: 22 },
+      { type: "move", path: [{ x: 600, y: 472 }, { x: 780, y: 472 }], speed: 130, span: 24 }
+    ],
+    wind: { interval: 4.2, force: 145 },
+    hintText: "Three acoustic gates guard this sector. Stay steady in the wind."
+  },
+  {
+    playerStart: { x: 40, y: 458 },
+    platforms: [
+      { x: 0, y: 490, w: 960, h: 50 },
+      { x: 120, y: 415, w: 240, h: 18 },
+      { x: 200, y: 340, w: 130, h: 18 },
+      { x: 515, y: 415, w: 240, h: 18 },
+      { x: 575, y: 340, w: 120, h: 18 },
+      { x: 460, y: 0, w: 22, h: 410 },
+      { x: 790, y: 0, w: 22, h: 410 }
+    ],
+    bells: [
+      { x: 155, y: 378, note: "C" },
+      { x: 235, y: 378, note: "E" },
+      { x: 315, y: 378, note: "G" },
+      { x: 265, y: 303, note: "B" },
+      { x: 550, y: 378, note: "D" },
+      { x: 630, y: 378, note: "F" },
+      { x: 710, y: 378, note: "A" },
+      { x: 635, y: 303, note: "C" }
+    ],
+    gates: [
+      { x: 460, y: 410, w: 22, h: 80, chord: ["C", "E", "G", "B"] },
+      { x: 790, y: 410, w: 22, h: 80, chord: ["D", "F", "A", "C"] }
+    ],
+    tokens: [
+      { x: 195, y: 405 },
+      { x: 265, y: 330 },
+      { x: 590, y: 405 },
+      { x: 635, y: 330 },
+      { x: 840, y: 480 }
+    ],
+    tokensRequired: 4,
+    exit: { x: 895, y: 444 },
+    surges: [
+      { type: "cycle", path: [{ x: 240, y: 420 }, { x: 240, y: 488 }], onTime: 0.9, offTime: 0.9, phase: 0 },
+      { type: "cycle", path: [{ x: 390, y: 410 }, { x: 390, y: 488 }], onTime: 0.9, offTime: 0.9, phase: 0.45 },
+      { type: "cycle", path: [{ x: 635, y: 345 }, { x: 635, y: 488 }], onTime: 0.85, offTime: 0.95, phase: 0.2 },
+      { type: "move", path: [{ x: 520, y: 472 }, { x: 750, y: 472 }], speed: 145, span: 24 }
+    ],
+    wind: { interval: 4.5, force: 135 },
+    hintText: "4-note chords and rapid cycles! Watch the arcs between bells."
   }
 ];
