@@ -22,6 +22,24 @@
   const MOVE_SPEED = 240;
   const JUMP_VEL = -480;
 
+  const STORAGE_KEY = "g1250_conduit_carillon_progress";
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        return { unlocked: d.unlocked || 0, cleared: Array.isArray(d.cleared) ? d.cleared : [] };
+      }
+    } catch (e) {}
+    return { unlocked: 0, cleared: [] };
+  }
+  function saveProgress(prog) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prog));
+    } catch (e) {}
+  }
+  const progress = loadProgress();
+
   const keys = {};
   const uiButtons = [];
   const state = {
@@ -182,6 +200,12 @@
 
   function winLevel() {
     state.screen = "WIN";
+    if (!progress.cleared.includes(state.levelIndex)) progress.cleared.push(state.levelIndex);
+    const maxIdx = ((window.LEVELS && window.LEVELS.length) || 10) - 1;
+    if (state.levelIndex + 1 > progress.unlocked) {
+      progress.unlocked = Math.min(maxIdx, state.levelIndex + 1);
+    }
+    saveProgress(progress);
     if (window.AudioEngine) AudioEngine.playWin();
   }
 
@@ -818,12 +842,51 @@
     ctx.font = "15px monospace";
     ctx.fillText("ACOUSTIC SUBSTATION PUZZLE-PLATFORMER", W / 2, 205);
 
-    drawButton(W / 2 - 110, 260, 220, 44, "PLAY", () => loadLevel(0));
+    drawButton(W / 2 - 110, 260, 220, 44, "PLAY", () => loadLevel(progress.unlocked));
     drawButton(W / 2 - 110, 320, 220, 44, "LEVEL SELECT", () => { state.screen = "LEVEL_SELECT"; }, PAL.gate);
 
     ctx.fillStyle = PAL.wind;
     ctx.font = "13px monospace";
     ctx.fillText("A/D: Move   W/Space: Jump   E or Click: Strike Bell   R: Restart   P/Esc: Pause", W / 2, 430);
+  }
+
+  function drawLevelSelect() {
+    ctx.fillStyle = PAL.bell;
+    ctx.font = "bold 28px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("SELECT SUBSTATION SECTOR", W / 2, 75);
+
+    const levels = window.LEVELS || [];
+    const cols = 5, bw = 136, bh = 84, gapX = 24, gapY = 26;
+    const startX = (W - (cols * bw + (cols - 1) * gapX)) / 2;
+    const startY = 130;
+    for (let i = 0; i < levels.length; i++) {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = startX + col * (bw + gapX);
+      const y = startY + row * (bh + gapY);
+      const unlocked = i <= progress.unlocked;
+      const cleared = progress.cleared.includes(i);
+      if (unlocked) {
+        uiButtons.push({ x, y, w: bw, h: bh, action: () => loadLevel(i) });
+      }
+      ctx.fillStyle = PAL.plat;
+      ctx.fillRect(x, y, bw, bh);
+      ctx.strokeStyle = !unlocked ? PAL.platEdge : cleared ? PAL.gate : PAL.bell;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, bw, bh);
+
+      ctx.fillStyle = unlocked ? PAL.hud : PAL.wind;
+      ctx.font = "bold 20px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`SECTOR ${i + 1}`, x + bw / 2, y + 30);
+      ctx.font = "12px monospace";
+      ctx.fillStyle = !unlocked ? PAL.wind : cleared ? PAL.gate : PAL.bell;
+      ctx.fillText(!unlocked ? "LOCKED" : cleared ? "CLEARED" : "READY", x + bw / 2, y + 58);
+    }
+
+    drawButton(W / 2 - 90, 420, 180, 40, "BACK", () => { state.screen = "TITLE"; }, PAL.platEdge);
   }
 
   function drawOverlay(title, sub, buttons) {
@@ -855,6 +918,10 @@
     ctx.fillRect(0, 0, W, H);
     if (state.screen === "TITLE") {
       drawTitle();
+      return;
+    }
+    if (state.screen === "LEVEL_SELECT") {
+      drawLevelSelect();
       return;
     }
     drawPlatforms();
