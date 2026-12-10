@@ -38,6 +38,13 @@
     gates: [
       { x: 640, y: 420, w: 22, h: 80, chord: ["C", "E"], open: false, flashTimer: 0 }
     ],
+    tokens: [
+      { x: 260, y: 404, vx: 0, vy: 0, collected: false, lost: false },
+      { x: 500, y: 324, vx: 0, vy: 0, collected: false, lost: false }
+    ],
+    tokensRequired: 2,
+    tokensCollected: 0,
+    exit: { x: 860, y: 454, w: 34, h: 46 },
     chordNotes: [],
     chordTimer: 0,
     player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1 }
@@ -193,6 +200,39 @@
     }
   }
 
+  function isExitUnlocked() {
+    return state.gates.every((g) => g.open) && state.tokensCollected >= state.tokensRequired;
+  }
+
+  function updateTokens(dt, solids) {
+    const px = state.player.x + state.player.w / 2;
+    const py = state.player.y + state.player.h / 2;
+    for (const t of state.tokens) {
+      if (t.collected || t.lost) continue;
+      t.vy = Math.min(t.vy + GRAVITY * dt, 700);
+      t.x += t.vx * dt;
+      t.y += t.vy * dt;
+      t.vx *= Math.max(0, 1 - 6 * dt);
+      for (const s of solids) {
+        if (t.x + 8 > s.x && t.x - 8 < s.x + s.w && t.y + 8 > s.y && t.y - 8 < s.y + s.h) {
+          if (t.vy >= 0 && t.y - t.vy * dt <= s.y) {
+            t.y = s.y - 8;
+            t.vy = 0;
+          }
+        }
+      }
+      if (t.y > H + 20 || t.x < -20 || t.x > W + 20) {
+        t.lost = true;
+        continue;
+      }
+      if (Math.hypot(px - t.x, py - t.y) < 22) {
+        t.collected = true;
+        state.tokensCollected += 1;
+        if (window.AudioEngine) AudioEngine.playToken();
+      }
+    }
+  }
+
   function update(dt) {
     state.time += dt;
     for (const b of state.bells) {
@@ -210,6 +250,7 @@
     }
     const solids = state.platforms.concat(state.gates.filter((g) => !g.open));
     updatePlayer(dt, solids);
+    updateTokens(dt, solids);
   }
 
   function drawPlatforms() {
@@ -294,11 +335,56 @@
     }
   }
 
+  function drawTokens() {
+    for (const t of state.tokens) {
+      if (t.collected || t.lost) continue;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.fillStyle = PAL.token;
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(7, 0);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-7, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = PAL.bell;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawExit() {
+    const e = state.exit;
+    if (!e) return;
+    const open = isExitUnlocked();
+    ctx.fillStyle = PAL.plat;
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+    ctx.strokeStyle = open ? PAL.gate : PAL.platEdge;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(e.x, e.y, e.w, e.h);
+    if (open) {
+      ctx.fillStyle = PAL.gate;
+      ctx.fillRect(e.x + 5, e.y + 5, e.w - 10, e.h - 5);
+    } else {
+      ctx.strokeStyle = PAL.wind;
+      ctx.beginPath();
+      ctx.moveTo(e.x + 6, e.y + 8);
+      ctx.lineTo(e.x + e.w - 6, e.y + e.h - 8);
+      ctx.moveTo(e.x + e.w - 6, e.y + 8);
+      ctx.lineTo(e.x + 6, e.y + e.h - 8);
+      ctx.stroke();
+    }
+  }
+
   function render() {
     ctx.fillStyle = PAL.bg;
     ctx.fillRect(0, 0, W, H);
     drawPlatforms();
+    drawExit();
     drawGates();
+    drawTokens();
     drawBells();
     drawPlayer();
   }
