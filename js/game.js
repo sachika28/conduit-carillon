@@ -35,6 +35,11 @@
       { x: 240, y: 382, note: "C", ringTimer: 0 },
       { x: 480, y: 302, note: "E", ringTimer: 0 }
     ],
+    gates: [
+      { x: 640, y: 420, w: 22, h: 80, chord: ["C", "E"], open: false, flashTimer: 0 }
+    ],
+    chordNotes: [],
+    chordTimer: 0,
     player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1 }
   };
 
@@ -69,7 +74,43 @@
     onBellStruck(bell);
   }
 
-  function onBellStruck(bell) {}
+  function chordFits(seq, chord) {
+    const counts = {};
+    for (const n of chord) counts[n] = (counts[n] || 0) + 1;
+    for (const n of seq) {
+      if (!counts[n]) return false;
+      counts[n] -= 1;
+    }
+    return true;
+  }
+
+  function onBellStruck(bell) {
+    const closed = state.gates.filter((g) => !g.open);
+    if (!closed.length) return;
+    const nextSeq = state.chordNotes.concat(bell.note);
+    const matching = closed.filter((g) => chordFits(nextSeq, g.chord));
+    if (matching.length > 0) {
+      if (state.chordNotes.length === 0) state.chordTimer = 2.0;
+      state.chordNotes = nextSeq;
+      let opened = false;
+      for (const g of matching) {
+        if (nextSeq.length === g.chord.length) {
+          g.open = true;
+          opened = true;
+        }
+      }
+      if (opened) {
+        state.chordNotes = [];
+        state.chordTimer = 0;
+        if (window.AudioEngine) AudioEngine.playGateOpen();
+      }
+    } else {
+      state.chordNotes = [];
+      state.chordTimer = 0;
+      for (const g of closed) g.flashTimer = 0.45;
+      if (window.AudioEngine) AudioEngine.playGateFail();
+    }
+  }
 
   function onKeyDown(e) {
     if (window.AudioEngine) AudioEngine.unlock();
@@ -157,7 +198,18 @@
     for (const b of state.bells) {
       if (b.ringTimer > 0) b.ringTimer = Math.max(0, b.ringTimer - dt);
     }
-    updatePlayer(dt, state.platforms);
+    for (const g of state.gates) {
+      if (g.flashTimer > 0) g.flashTimer = Math.max(0, g.flashTimer - dt);
+    }
+    if (state.chordTimer > 0) {
+      state.chordTimer -= dt;
+      if (state.chordTimer <= 0) {
+        state.chordTimer = 0;
+        state.chordNotes = [];
+      }
+    }
+    const solids = state.platforms.concat(state.gates.filter((g) => !g.open));
+    updatePlayer(dt, solids);
   }
 
   function drawPlatforms() {
@@ -220,10 +272,33 @@
     }
   }
 
+  function drawGates() {
+    for (const g of state.gates) {
+      const col = g.flashTimer > 0 ? PAL.arc : PAL.gate;
+      if (g.open) {
+        ctx.strokeStyle = PAL.gate;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(g.x + 2, g.y + 2, g.w - 4, 8);
+        ctx.strokeRect(g.x + 2, g.y + g.h - 10, g.w - 4, 8);
+        continue;
+      }
+      ctx.fillStyle = col;
+      ctx.fillRect(g.x + 4, g.y, g.w - 8, g.h);
+      ctx.fillStyle = PAL.bell;
+      ctx.fillRect(g.x, g.y, g.w, 6);
+      ctx.fillRect(g.x, g.y + g.h - 6, g.w, 6);
+      ctx.fillStyle = PAL.hud;
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(g.chord.join("+"), g.x + g.w / 2, g.y - 8);
+    }
+  }
+
   function render() {
     ctx.fillStyle = PAL.bg;
     ctx.fillRect(0, 0, W, H);
     drawPlatforms();
+    drawGates();
     drawBells();
     drawPlayer();
   }
