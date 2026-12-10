@@ -26,6 +26,12 @@
   const state = {
     screen: "PLAYING",
     time: 0,
+    levelIndex: 0,
+    lives: 3,
+    loseReason: "",
+    timeLimit: 0,
+    timer: 0,
+    playerStart: { x: 80, y: 468 },
     platforms: [
       { x: 0, y: 500, w: 960, h: 40 },
       { x: 180, y: 420, w: 160, h: 18 },
@@ -124,8 +130,59 @@
     }
   }
 
+  function loseLevel(reason) {
+    state.loseReason = reason || "Conduit failure";
+    state.screen = "LOSE";
+  }
+
+  function winLevel() {
+    state.screen = "WIN";
+    if (window.AudioEngine) AudioEngine.playWin();
+  }
+
+  function restartLevel() {
+    state.lives = 3;
+    state.loseReason = "";
+    state.tokensCollected = 0;
+    state.chordNotes = [];
+    state.chordTimer = 0;
+    state.windTimer = 0;
+    state.windActive = 0;
+    state.windDir = state.wind && state.wind.dir ? state.wind.dir : 1;
+    state.timer = state.timeLimit || 0;
+    state.player = {
+      x: state.playerStart.x,
+      y: state.playerStart.y,
+      w: 24,
+      h: 32,
+      vx: 0,
+      vy: 0,
+      onGround: false,
+      facing: 1,
+      invuln: 0
+    };
+    for (const g of state.gates) {
+      g.open = false;
+      g.flashTimer = 0;
+    }
+    for (const t of state.tokens) {
+      t.x = t.ox !== undefined ? t.ox : t.x;
+      t.y = t.oy !== undefined ? t.oy : t.y;
+      t.vx = 0;
+      t.vy = 0;
+      t.collected = false;
+      t.lost = false;
+    }
+    for (const b of state.bells) b.ringTimer = 0;
+    state.screen = "PLAYING";
+  }
+
   function onKeyDown(e) {
     if (window.AudioEngine) AudioEngine.unlock();
+    if (e.code === "KeyR" && state.screen !== "TITLE" && state.screen !== "LEVEL_SELECT") {
+      restartLevel();
+      return;
+    }
     if (e.code === "KeyE" && state.screen === "PLAYING") {
       const px = state.player.x + state.player.w / 2;
       const py = state.player.y + state.player.h / 2;
@@ -200,9 +257,15 @@
         }
       }
     }
-    if (p.y > H + 60) {
-      p.y = H + 60;
-      p.vy = 0;
+    if (p.y > H + 40) {
+      onPlayerHit();
+      if (state.screen === "PLAYING") {
+        p.x = state.playerStart.x;
+        p.y = state.playerStart.y;
+        p.vx = 0;
+        p.vy = 0;
+        p.invuln = 1.1;
+      }
     }
   }
 
@@ -275,7 +338,13 @@
     return { a: s.path[0], b: s.path[1], active };
   }
 
-  function onPlayerHit() {}
+  function onPlayerHit() {
+    state.lives -= 1;
+    if (state.lives <= 0) {
+      state.lives = 0;
+      loseLevel("Circuit integrity lost");
+    }
+  }
 
   function updateSurges(dt) {
     if (state.player.invuln > 0) state.player.invuln = Math.max(0, state.player.invuln - dt);
@@ -346,7 +415,16 @@
   }
 
   function update(dt) {
+    if (state.screen !== "PLAYING") return;
     state.time += dt;
+    if (state.timeLimit > 0) {
+      state.timer -= dt;
+      if (state.timer <= 0) {
+        state.timer = 0;
+        loseLevel("Time expired");
+        return;
+      }
+    }
     for (const b of state.bells) {
       if (b.ringTimer > 0) b.ringTimer = Math.max(0, b.ringTimer - dt);
     }
@@ -363,8 +441,17 @@
     const solids = state.platforms.concat(state.gates.filter((g) => !g.open));
     updateWind(dt);
     updatePlayer(dt, solids);
+    if (state.screen !== "PLAYING") return;
     updateTokens(dt, solids);
+    const remaining = state.tokens.filter((t) => !t.lost).length;
+    if (remaining < state.tokensRequired) {
+      loseLevel("Too few tokens remaining");
+      return;
+    }
     updateSurges(dt);
+    if (state.screen === "PLAYING" && state.exit && isExitUnlocked() && overlaps(state.player, state.exit)) {
+      winLevel();
+    }
   }
 
   function drawPlatforms() {
@@ -379,6 +466,7 @@
 
   function drawPlayer() {
     const p = state.player;
+    if (p.invuln > 0 && Math.floor(p.invuln * 16) % 2 === 0) return;
     ctx.fillStyle = PAL.player;
     ctx.fillRect(p.x + 3, p.y + 8, p.w - 6, p.h - 12);
     ctx.fillRect(p.x + 5, p.y, p.w - 10, 10);
