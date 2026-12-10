@@ -225,14 +225,54 @@
     return false;
   }
 
+  function samplePath(path, dist) {
+    let total = 0;
+    const lens = [];
+    for (let i = 0; i < path.length - 1; i++) {
+      const l = Math.hypot(path[i + 1].x - path[i].x, path[i + 1].y - path[i].y);
+      lens.push(l);
+      total += l;
+    }
+    if (total === 0) return { pos: path[0], dir: { x: 1, y: 0 } };
+    const cycle = total * 2;
+    let d = ((dist % cycle) + cycle) % cycle;
+    if (d > total) d = cycle - d;
+    for (let i = 0; i < lens.length; i++) {
+      if (d <= lens[i] || i === lens.length - 1) {
+        const f = lens[i] > 0 ? d / lens[i] : 0;
+        const p0 = path[i], p1 = path[i + 1];
+        const l = lens[i] || 1;
+        return {
+          pos: { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f },
+          dir: { x: (p1.x - p0.x) / l, y: (p1.y - p0.y) / l }
+        };
+      }
+      d -= lens[i];
+    }
+    return { pos: path[0], dir: { x: 1, y: 0 } };
+  }
+
   function getSurgeSegment(s) {
     if (!s.path || s.path.length < 2) return null;
-    if (s.type === "cycle") {
+    let active = true;
+    if (s.type === "cycle" || (s.onTime && s.offTime)) {
       const period = (s.onTime || 1.5) + (s.offTime || 1.5);
       const t = (state.time + (s.phase || 0)) % period;
-      if (t >= (s.onTime || 1.5)) return { a: s.path[0], b: s.path[1], active: false };
+      if (t >= (s.onTime || 1.5)) active = false;
     }
-    return { a: s.path[0], b: s.path[1], active: true };
+    if (s.type === "move") {
+      const speed = s.speed || 110;
+      const dist = (state.time + (s.phase || 0)) * speed;
+      const { pos, dir } = samplePath(s.path, dist);
+      const half = (s.span || 26) * 0.5;
+      return {
+        a: { x: pos.x - dir.x * half, y: pos.y - dir.y * half },
+        b: { x: pos.x + dir.x * half, y: pos.y + dir.y * half },
+        rail: s.path,
+        active
+      };
+    }
+    return { a: s.path[0], b: s.path[1], active };
   }
 
   function onPlayerHit() {}
@@ -481,7 +521,23 @@
     for (const s of state.surges) {
       const seg = getSurgeSegment(s);
       if (!seg) continue;
-      const { a, b, active } = seg;
+      const { a, b, active, rail } = seg;
+      if (rail) {
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = PAL.platEdge;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        rail.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = PAL.platEdge;
+        for (const p of rail) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.fillStyle = PAL.bell;
       ctx.beginPath();
       ctx.arc(a.x, a.y, 4, 0, Math.PI * 2);
