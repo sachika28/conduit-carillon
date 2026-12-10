@@ -45,6 +45,10 @@
     tokensRequired: 2,
     tokensCollected: 0,
     exit: { x: 860, y: 454, w: 34, h: 46 },
+    wind: null,
+    windTimer: 0,
+    windActive: 0,
+    windDir: 1,
     chordNotes: [],
     chordTimer: 0,
     player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1 }
@@ -162,7 +166,8 @@
     if (right) move += 1;
     if (move !== 0) p.facing = move;
 
-    p.vx = move * MOVE_SPEED;
+    const windPush = state.wind && state.windActive > 0 ? state.windDir * state.wind.force : 0;
+    p.vx = move * MOVE_SPEED + windPush;
     if ((keys.KeyW || keys.Space || keys.ArrowUp) && p.onGround) {
       p.vy = JUMP_VEL;
       p.onGround = false;
@@ -204,15 +209,40 @@
     return state.gates.every((g) => g.open) && state.tokensCollected >= state.tokensRequired;
   }
 
+  function updateWind(dt) {
+    const w = state.wind;
+    if (!w || !w.interval) return;
+    if (state.windActive > 0) {
+      state.windActive = Math.max(0, state.windActive - dt);
+      if (state.windActive === 0) state.windDir = w.dir || -state.windDir;
+      return;
+    }
+    state.windTimer += dt;
+    if (state.windTimer >= w.interval) {
+      state.windTimer = 0;
+      state.windActive = 1.25;
+      if (window.AudioEngine) AudioEngine.playWind();
+    }
+  }
+
   function updateTokens(dt, solids) {
     const px = state.player.x + state.player.w / 2;
     const py = state.player.y + state.player.h / 2;
+    const windForce = state.wind && state.windActive > 0 ? state.windDir * state.wind.force : 0;
     for (const t of state.tokens) {
       if (t.collected || t.lost) continue;
+      if (windForce !== 0) t.vx = windForce * 0.7;
+      else t.vx *= Math.max(0, 1 - 6 * dt);
       t.vy = Math.min(t.vy + GRAVITY * dt, 700);
       t.x += t.vx * dt;
+      for (const s of solids) {
+        if (t.x + 8 > s.x && t.x - 8 < s.x + s.w && t.y + 8 > s.y && t.y - 8 < s.y + s.h) {
+          if (t.vx > 0) t.x = s.x - 8;
+          else if (t.vx < 0) t.x = s.x + s.w + 8;
+          t.vx = 0;
+        }
+      }
       t.y += t.vy * dt;
-      t.vx *= Math.max(0, 1 - 6 * dt);
       for (const s of solids) {
         if (t.x + 8 > s.x && t.x - 8 < s.x + s.w && t.y + 8 > s.y && t.y - 8 < s.y + s.h) {
           if (t.vy >= 0 && t.y - t.vy * dt <= s.y) {
@@ -249,6 +279,7 @@
       }
     }
     const solids = state.platforms.concat(state.gates.filter((g) => !g.open));
+    updateWind(dt);
     updatePlayer(dt, solids);
     updateTokens(dt, solids);
   }
@@ -378,6 +409,31 @@
     }
   }
 
+  function drawWind() {
+    const w = state.wind;
+    if (!w || !w.interval) return;
+    if (state.windActive > 0) {
+      ctx.strokeStyle = PAL.wind;
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 8; i++) {
+        const y = 60 + i * 60;
+        const offset = ((state.time * 420 * state.windDir + i * 130) % W + W) % W;
+        ctx.beginPath();
+        ctx.moveTo(offset, y);
+        ctx.lineTo(offset + 42 * state.windDir, y);
+        ctx.stroke();
+      }
+    }
+    const warn = state.windActive > 0 || w.interval - state.windTimer <= 1.0;
+    if (warn) {
+      ctx.fillStyle = PAL.wind;
+      ctx.font = "bold 14px monospace";
+      ctx.textAlign = "center";
+      const arrow = state.windDir > 0 ? "WIND >>>" : "<<< WIND";
+      ctx.fillText(arrow, W / 2, 26);
+    }
+  }
+
   function render() {
     ctx.fillStyle = PAL.bg;
     ctx.fillRect(0, 0, W, H);
@@ -387,6 +443,7 @@
     drawTokens();
     drawBells();
     drawPlayer();
+    drawWind();
   }
 
   let last = performance.now();
