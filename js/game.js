@@ -77,6 +77,7 @@
     windActive: 0,
     windDir: 1,
     surges: [],
+    particles: [],
     chordNotes: [],
     chordTimer: 0,
     player: { x: 80, y: 468, w: 24, h: 32, vx: 0, vy: 0, onGround: false, facing: 1, invuln: 0 }
@@ -104,8 +105,36 @@
     onClick(x, y);
   });
 
+  function spawnParticles(x, y, color, count, speed) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const sp = (speed || 70) * (0.5 + Math.random() * 0.7);
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        color,
+        size: 2.5 + Math.random() * 1.5
+      });
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+  }
+
   function strikeBell(bell) {
     bell.ringTimer = 0.7;
+    spawnParticles(bell.x, bell.y, PAL.bell, 8, 85);
     if (window.AudioEngine) {
       AudioEngine.unlock();
       AudioEngine.playBell(bell.note);
@@ -136,6 +165,8 @@
         if (nextSeq.length === g.chord.length) {
           g.open = true;
           opened = true;
+          spawnParticles(g.x + g.w / 2, g.y + g.h * 0.3, PAL.gate, 8, 95);
+          spawnParticles(g.x + g.w / 2, g.y + g.h * 0.7, PAL.bell, 6, 85);
         }
       }
       if (opened) {
@@ -243,6 +274,7 @@
       t.lost = false;
     }
     for (const b of state.bells) b.ringTimer = 0;
+    state.particles = [];
     state.hintTimer = state.hintText ? 4.0 : 0;
     state.screen = "PLAYING";
   }
@@ -501,6 +533,7 @@
       if (Math.hypot(px - t.x, py - t.y) < 22) {
         t.collected = true;
         state.tokensCollected += 1;
+        spawnParticles(t.x, t.y, PAL.token, 6, 65);
         if (window.AudioEngine) AudioEngine.playToken();
       }
     }
@@ -536,6 +569,7 @@
     updatePlayer(dt, solids);
     if (state.screen !== "PLAYING") return;
     updateTokens(dt, solids);
+    updateParticles(dt);
     const remaining = state.tokens.filter((t) => !t.lost).length;
     if (remaining < state.tokensRequired) {
       loseLevel("Too few tokens remaining");
@@ -547,6 +581,20 @@
     }
   }
 
+  function drawBackdrop() {
+    ctx.strokeStyle = PAL.plat;
+    ctx.lineWidth = 2;
+    for (let x = 120; x < W; x += 240) {
+      ctx.beginPath();
+      ctx.moveTo(x, 38);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+      ctx.fillStyle = PAL.plat;
+      ctx.fillRect(x - 6, 110, 12, 6);
+      ctx.fillRect(x - 6, 280, 12, 6);
+    }
+  }
+
   function drawPlatforms() {
     for (const p of state.platforms) {
       ctx.fillStyle = PAL.plat;
@@ -554,7 +602,19 @@
       ctx.strokeStyle = PAL.platEdge;
       ctx.lineWidth = 2;
       ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+      ctx.fillStyle = PAL.bell;
+      ctx.fillRect(p.x + 4, p.y + 4, 2, 2);
+      if (p.w > 24) ctx.fillRect(p.x + p.w - 6, p.y + 4, 2, 2);
     }
+  }
+
+  function drawParticles() {
+    for (const pt of state.particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawPlayer() {
@@ -924,6 +984,7 @@
       drawLevelSelect();
       return;
     }
+    drawBackdrop();
     drawPlatforms();
     drawExit();
     drawGates();
@@ -931,6 +992,7 @@
     drawTokens();
     drawBells();
     drawPlayer();
+    drawParticles();
     drawWind();
     drawHUD();
     if (state.screen === "PAUSED") {
