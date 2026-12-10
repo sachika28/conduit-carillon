@@ -59,8 +59,8 @@
       { x: 420, y: 340, w: 160, h: 18 }
     ],
     bells: [
-      { x: 240, y: 382, note: "C", ringTimer: 0 },
-      { x: 480, y: 302, note: "E", ringTimer: 0 }
+      { x: 240, y: 382, note: "C", ringTime: 7, ringTimer: 0 },
+      { x: 480, y: 302, note: "E", ringTime: 7, ringTimer: 0 }
     ],
     gates: [
       { x: 640, y: 420, w: 22, h: 80, chord: ["C", "E"], open: false, flashTimer: 0 }
@@ -133,7 +133,7 @@
   }
 
   function strikeBell(bell) {
-    bell.ringTimer = 0.7;
+    bell.ringTimer = bell.ringTime || 5;
     spawnParticles(bell.x, bell.y, PAL.bell, 8, 85);
     if (window.AudioEngine) {
       AudioEngine.unlock();
@@ -191,7 +191,13 @@
     state.time = 0;
     state.playerStart = { x: lvl.playerStart.x, y: lvl.playerStart.y };
     state.platforms = lvl.platforms.map((p) => ({ ...p }));
-    state.bells = lvl.bells.map((b) => ({ x: b.x, y: b.y, note: b.note, ringTimer: 0 }));
+    state.bells = lvl.bells.map((b) => ({
+      x: b.x,
+      y: b.y,
+      note: b.note,
+      ringTime: b.ringTime || 5,
+      ringTimer: 0
+    }));
     state.gates = lvl.gates.map((g) => ({
       x: g.x,
       y: g.y,
@@ -630,9 +636,15 @@
       ctx.save();
       ctx.translate(b.x, b.y);
       if (b.ringTimer > 0) {
+        const frac = Math.min(1, b.ringTimer / (b.ringTime || 5));
+        ctx.strokeStyle = PAL.bell;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 2, 16 + 18 * frac, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.shadowColor = PAL.bell;
-        ctx.shadowBlur = 14 * (b.ringTimer / 0.7);
-        ctx.rotate(Math.sin(b.ringTimer * 38) * 0.14 * b.ringTimer);
+        ctx.shadowBlur = 12 * Math.max(0.25, frac);
+        ctx.rotate(Math.sin(b.ringTimer * 24) * 0.08 * frac);
       }
       ctx.fillStyle = PAL.bell;
       ctx.beginPath();
