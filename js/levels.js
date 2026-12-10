@@ -125,5 +125,76 @@ window.LEVELS = [
     ],
     wind: { interval: 5.0, force: 110 },
     hintText: "Grab tokens on open ledges before wind sweeps them away!"
+  },
+  {
+    playerStart: { x: 40, y: 458 },
+    platforms: [
+      { x: 0, y: 490, w: 480, h: 50 },
+      { x: 560, y: 490, w: 400, h: 50 },
+      { x: 90, y: 415, w: 160, h: 18 },
+      { x: 245, y: 340, w: 135, h: 18 },
+      { x: 490, y: 415, w: 230, h: 18 },
+      { x: 440, y: 0, w: 22, h: 410 },
+      { x: 780, y: 0, w: 22, h: 410 }
+    ],
+    bells: [
+      { x: 130, y: 378, note: "C" },
+      { x: 210, y: 378, note: "D" },
+      { x: 310, y: 303, note: "G" },
+      { x: 540, y: 378, note: "E" },
+      { x: 605, y: 378, note: "G" },
+      { x: 675, y: 378, note: "A" }
+    ],
+    gates: [
+      { x: 440, y: 410, w: 22, h: 80, chord: ["C", "D", "G"] },
+      { x: 780, y: 410, w: 22, h: 80, chord: ["E", "G", "A"] }
+    ],
+    tokens: [
+      { x: 170, y: 405 },
+      { x: 310, y: 330 },
+      { x: 565, y: 405 },
+      { x: 695, y: 405 },
+      { x: 835, y: 480 }
+    ],
+    tokensRequired: 4,
+    exit: { x: 890, y: 444 },
+    surges: [
+      { type: "move", path: [{ x: 120, y: 472 }, { x: 390, y: 472 }], speed: 105, span: 24 },
+      { type: "move", path: [{ x: 605, y: 325 }, { x: 605, y: 465 }], speed: 85, span: 22 }
+    ],
+    wind: { interval: 4.5, force: 140 },
+    hintText: "Stronger gusts ahead. Time your moves past patrolling surges."
+  },
+  {
+    playerStart: { x: 40, y: 458 },
+    platforms: [
+      { x: 0, y: 490, w: 960, h: 50 },
+      { x: 140, y: 415, w: 120, h: 18 },
+      { x: 320, y: 350, w: 130, h: 18 },
+      { x: 510, y: 415, w: 130, h: 18 },
+      { x: 740, y: 0, w: 22, h: 410 }
+    ],
+    bells: [
+      { x: 200, y: 378, note: "C" },
+      { x: 385, y: 313, note: "E" },
+      { x: 575, y: 378, note: "G" }
+    ],
+    gates: [
+      { x: 740, y: 410, w: 22, h: 80, chord: ["C", "E", "G"] }
+    ],
+    tokens: [
+      { x: 200, y: 405 },
+      { x: 385, y: 340 },
+      { x: 575, y: 405 },
+      { x: 810, y: 480 }
+    ],
+    tokensRequired: 4,
+    exit: { x: 885, y: 444 },
+    surges: [
+      { type: "move", path: [{ x: 240, y: 472 }, { x: 680, y: 472 }], speed: 140, span: 24 },
+      { type: "cycle", path: [{ x: 480, y: 240 }, { x: 480, y: 340 }], onTime: 1.2, offTime: 1.4, phase: 0 }
+    ],
+    wind: { interval: 5.0, force: 120 },
+    hintText: "Bells are spread apart - sprint across the ledges within 2s!"
   }
 ];
