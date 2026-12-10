@@ -829,6 +829,31 @@
     ctx.fillStyle = PAL.hud;
     ctx.fillText(`TOKENS: ${state.tokensCollected}/${state.tokensRequired}`, 225, 19);
 
+    const nextGate = state.gates.find((g) => !g.open);
+    if (nextGate) {
+      ctx.fillStyle = PAL.hud;
+      ctx.fillText("CHORD:", 350, 19);
+      const avail = state.bells.filter((b) => b.ringTimer > 0).map((b) => b.note);
+      nextGate.chord.forEach((n, idx) => {
+        const matchIdx = avail.indexOf(n);
+        const lit = matchIdx >= 0;
+        if (lit) avail.splice(matchIdx, 1);
+        const bx = 414 + idx * 28;
+        ctx.fillStyle = lit ? PAL.bell : PAL.bg;
+        ctx.fillRect(bx, 8, 22, 22);
+        ctx.strokeStyle = lit ? PAL.bell : PAL.platEdge;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, 8, 22, 22);
+        ctx.fillStyle = lit ? PAL.bg : PAL.wind;
+        ctx.textAlign = "center";
+        ctx.fillText(n, bx + 11, 19);
+      });
+      ctx.textAlign = "left";
+    } else {
+      ctx.fillStyle = PAL.gate;
+      ctx.fillText("GATES: OPEN", 350, 19);
+    }
+
     ctx.textAlign = "right";
     if (state.timeLimit > 0) {
       ctx.fillStyle = state.timer <= 10 ? PAL.arc : PAL.hud;
