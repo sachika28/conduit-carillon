@@ -46,7 +46,7 @@
     screen: "TITLE",
     time: 0,
     levelIndex: 0,
-    lives: 3,
+    lives: 2,
     loseReason: "",
     timeLimit: 0,
     timer: 0,
@@ -228,7 +228,7 @@
   }
 
   function restartLevel() {
-    state.lives = 3;
+    state.lives = 2;
     state.loseReason = "";
     state.tokensCollected = 0;
     state.windTimer = 0;
@@ -821,13 +821,13 @@
     ctx.fillText(`LVL ${state.levelIndex + 1}/${total}`, 14, 19);
 
     ctx.fillText(`LIVES:`, 115, 19);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       ctx.fillStyle = i < state.lives ? PAL.bell : PAL.platEdge;
       ctx.fillRect(172 + i * 16, 13, 11, 12);
     }
 
     ctx.fillStyle = PAL.hud;
-    ctx.fillText(`TOKENS: ${state.tokensCollected}/${state.tokensRequired}`, 240, 19);
+    ctx.fillText(`TOKENS: ${state.tokensCollected}/${state.tokensRequired}`, 225, 19);
 
     ctx.textAlign = "right";
     if (state.timeLimit > 0) {
