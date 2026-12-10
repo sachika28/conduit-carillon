@@ -646,8 +646,9 @@
       ctx.fillStyle = PAL.wind;
       ctx.font = "bold 14px monospace";
       ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       const arrow = state.windDir > 0 ? "WIND >>>" : "<<< WIND";
-      ctx.fillText(arrow, W / 2, 26);
+      ctx.fillText(arrow, 690, 19);
     }
   }
 
@@ -717,6 +718,60 @@
     }
   }
 
+  function drawHUD() {
+    ctx.save();
+    ctx.fillStyle = PAL.plat;
+    ctx.fillRect(0, 0, W, 38);
+    ctx.strokeStyle = PAL.platEdge;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 38);
+    ctx.lineTo(W, 38);
+    ctx.stroke();
+
+    ctx.fillStyle = PAL.hud;
+    ctx.font = "bold 14px monospace";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    const total = (window.LEVELS && window.LEVELS.length) || 10;
+    ctx.fillText(`LVL ${state.levelIndex + 1}/${total}`, 14, 19);
+
+    ctx.fillText(`LIVES:`, 115, 19);
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < state.lives ? PAL.bell : PAL.platEdge;
+      ctx.fillRect(172 + i * 16, 13, 11, 12);
+    }
+
+    ctx.fillStyle = PAL.hud;
+    ctx.fillText(`TOKENS: ${state.tokensCollected}/${state.tokensRequired}`, 240, 19);
+
+    if (state.chordNotes.length > 0) {
+      ctx.fillStyle = PAL.bell;
+      ctx.fillText(`CHORD: ${state.chordNotes.join("+")} (${state.chordTimer.toFixed(1)}s)`, 380, 19);
+    }
+
+    ctx.textAlign = "right";
+    if (state.timeLimit > 0) {
+      ctx.fillStyle = state.timer <= 10 ? PAL.arc : PAL.hud;
+      ctx.fillText(`TIME: ${Math.ceil(state.timer)}s`, W - 90, 19);
+    }
+    ctx.fillStyle = PAL.wind;
+    ctx.font = "12px monospace";
+    ctx.fillText("[R] [P]", W - 14, 19);
+
+    if (state.hintTimer > 0 && state.hintText) {
+      ctx.fillStyle = "rgba(30,26,22,0.88)";
+      ctx.fillRect(140, 48, W - 280, 30);
+      ctx.strokeStyle = PAL.platEdge;
+      ctx.strokeRect(140, 48, W - 280, 30);
+      ctx.fillStyle = PAL.hud;
+      ctx.font = "13px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(state.hintText, W / 2, 63);
+    }
+    ctx.restore();
+  }
+
   function render() {
     ctx.fillStyle = PAL.bg;
     ctx.fillRect(0, 0, W, H);
@@ -728,6 +783,7 @@
     drawBells();
     drawPlayer();
     drawWind();
+    drawHUD();
   }
 
   let last = performance.now();
